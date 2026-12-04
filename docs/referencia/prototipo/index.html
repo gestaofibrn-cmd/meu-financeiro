@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Dashboard Financeiro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4f46e5">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e5e7eb;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b22;--tx:#e8eaf0;--mut:#9aa3b2;--bd:#2a2f3a;--ac:#818cf8;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#181b22;--tx:#e8eaf0;--mut:#9aa3b2;--bd:#2a2f3a;--ac:#818cf8;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0}
+h2{font-size:14px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;min-width:0}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--mut)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.legend{flex:1;min-width:150px;font-size:13px}
+.legend div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:170px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bpair{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.bpair i{display:block;width:40%;max-width:22px;border-radius:5px 5px 0 0;min-height:2px}
+.bcol small{color:var(--mut);font-size:11px}
+.prog{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:4px}
+.prog b{display:block;height:100%;border-radius:6px}
+.bud{margin-bottom:12px;font-size:13px}
+.bud .t{display:flex;justify-content:space-between;gap:8px}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.tx:last-child{border:0}.tx small{color:var(--mut)}
+.scroll{max-height:420px;overflow-y:auto}
+.tag{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bd);color:var(--mut)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mut)}
+textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace;margin-top:8px}
+.note{font-size:12px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>💰 Meu Dashboard Financeiro</h1>
+  <div class="row">
+    <select id="mes"></select>
+    <button id="tema">🌓</button>
+  </div>
+</header>
+
+<div class="grid kpis" id="kpis"></div>
+
+<div class="grid two">
+  <div class="card"><h2>Gastos por categoria</h2><div class="donut"><svg id="donut" width="150" height="150" viewBox="0 0 42 42"></svg><div class="legend" id="legend"></div></div></div>
+  <div class="card"><h2>Receitas × despesas (6 meses)</h2><div class="bars" id="bars"></div>
+    <div class="note"><span class="dot" style="background:var(--ok)"></span>Receitas <span class="dot" style="background:var(--bad);margin-left:10px"></span>Despesas</div></div>
+</div>
+
+<div class="grid two">
+  <div class="card"><h2>Orçamento do mês</h2><div id="orc"></div>
+    <details><summary>Editar limites</summary><div id="orcEdit" class="row" style="margin-top:8px"></div></details></div>
+  <div class="card"><h2>Maiores despesas do mês</h2><div id="top"></div>
+    <h2 style="margin-top:14px">Assinaturas e recorrências</h2><div id="rec"></div></div>
+</div>
+
+<div class="card">
+  <h2>Transações</h2>
+  <div class="row" style="margin-bottom:8px">
+    <input id="busca" placeholder="Buscar…" style="flex:1;min-width:140px">
+    <select id="fcat"><option value="">Todas as categorias</option></select>
+    <select id="ftipo"><option value="">Tudo</option><option value="in">Receitas</option><option value="out">Despesas</option></select>
+  </div>
+  <div class="scroll" id="lista"></div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2>Dados</h2>
+  <div class="row"><span id="fonte" class="tag">Dados de demonstração</span>
+  <button id="demo">Voltar à demonstração</button></div>
+  <details open><summary>Sincronizar com a Pluggy</summary>
+    <div class="note">Informe a URL do seu Worker e o token do app (ficam só neste aparelho).</div>
+    <div class="row" style="margin-top:8px"><input id="wurl" placeholder="https://seu-worker.workers.dev" style="flex:1;min-width:200px"><input id="wtok" type="password" placeholder="Token do app" style="width:160px"></div>
+    <div class="row" style="margin-top:8px"><button class="pri" id="sync">Sincronizar agora</button><span id="smsg" class="note"></span></div>
+  </details>
+  <details><summary>Importar dados reais da Pluggy (JSON)</summary>
+    <div class="note">Cole o resultado de <code>GET /transactions?accountId=…</code> (o objeto com <code>results</code> ou só a lista). Os dados ficam apenas neste aparelho.</div>
+    <textarea id="json" placeholder='{"results":[{"date":"2026-11-03T00:00:00.000Z","description":"Mercado","amount":-152.3,"type":"DEBIT","category":"Supermarkets"}]}'></textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" id="imp">Importar</button><span id="msg" class="note"></span></div>
+  </details>
+</div>
+</div>
+
+<script>
+const fmt=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const pct=v=>(v*100).toFixed(0)+"%";
+const COR=["#4f46e5","#0ea5e9","#16a34a","#f59e0b","#ef4444","#a855f7","#14b8a6","#ec4899","#84cc16","#64748b"];
+const MAPA={"supermarkets":"Mercado","groceries":"Mercado","restaurants":"Restaurantes","eating out":"Restaurantes","transport":"Transporte","transportation":"Transporte","taxi and ride-hailing":"Transporte","gas stations":"Transporte","housing":"Moradia","rent":"Moradia","utilities":"Moradia","health":"Saúde","pharmacy":"Saúde","entertainment":"Lazer","leisure":"Lazer","streaming":"Assinaturas","subscriptions":"Assinaturas","education":"Educação","income":"Receitas","salary":"Receitas","transfers":"Outros"};
+let S={txs:[],orc:{Moradia:2500,Mercado:1500,Restaurantes:700,Transporte:600,Lazer:500,Saúde:400,Assinaturas:200,Educação:300},fonte:"demo"};
+const $=id=>document.getElementById(id);
+const mk=d=>d.slice(0,7);
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+
+function demo(){
+  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const t=[],now=new Date(2026,11,1);
+  for(let m=5;m>=0;m--){
+    const d=new Date(now.getFullYear(),now.getMonth()-m,1),y=d.getFullYear(),mo=String(d.getMonth()+1).padStart(2,"0");
+    const add=(dia,desc,v,cat,rec)=>{if(m===0&&dia>3)return;t.push({date:`${y}-${mo}-${String(dia).padStart(2,"0")}`,desc,v,cat,rec})};
+    add(5,"Salário",8500,"Receitas");
+    if(r()>.5)add(18,"Freelance",600+Math.round(r()*1200),"Receitas");
+    add(10,"Aluguel",-2200,"Moradia",1);add(12,"Condomínio e luz",-(420+Math.round(r()*120)),"Moradia");
+    for(let i=0;i<4;i++)add(2+i*7,["Supermercado Pão","Atacadão","Hortifruti","Mercado Bairro"][i],-(250+Math.round(r()*300)),"Mercado");
+    for(let i=0;i<5;i++)add(3+i*6,["iFood","Restaurante Sabor","Padaria","Pizzaria","Café"][i],-(35+Math.round(r()*110)),"Restaurantes");
+    add(8,"Uber",-(60+Math.round(r()*120)),"Transporte");add(15,"Combustível",-(180+Math.round(r()*100)),"Transporte");
+    add(20,"Cinema e passeios",-(60+Math.round(r()*260)),"Lazer");
+    add(14,"Farmácia",-(40+Math.round(r()*160)),"Saúde");
+    add(6,"Netflix",-55.9,"Assinaturas",1);add(6,"Spotify",-23.9,"Assinaturas",1);add(7,"iCloud",-14.9,"Assinaturas",1);
+    add(9,"Curso online",-129,"Educação");
+  }
+  return t.sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+function importar(txt){
+  let j=JSON.parse(txt);const arr=Array.isArray(j)?j:(j.results||[]);
+  if(!arr.length)throw new Error("Nenhuma transação encontrada");
+  return arr.map(x=>{
+    let v=Number(x.amount)||0;if(x.type==="DEBIT")v=-Math.abs(v);if(x.type==="CREDIT")v=Math.abs(v);
+    const raw=(x.category||"").toLowerCase();
+    return{date:String(x.date).slice(0,10),desc:x.description||x.descriptionRaw||"Sem descrição",v,cat:v>0?"Receitas":(MAPA[raw]||"Outros")}
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+function meses(){return [...new Set(S.txs.map(t=>mk(t.date)))].sort().reverse()}
+function nomeMes(k){const[y,m]=k.split("-");return new Date(y,m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}
+function soma(l,f){return l.filter(f).reduce((a,t)=>a+Math.abs(t.v),0)}
+
+function render(){
+  const ms=meses(),sel=$("mes");
+  if(!sel.dataset.ok||sel.dataset.fonte!==S.fonte){sel.innerHTML=ms.map(k=>`<option value="${k}">${nomeMes(k)}</option>`).join("");sel.dataset.ok=1;sel.dataset.fonte=S.fonte}
+  const mes=sel.value||ms[0],doMes=S.txs.filter(t=>mk(t.date)===mes);
+  const rec=soma(doMes,t=>t.v>0),des=soma(doMes,t=>t.v<0),sal=rec-des;
+  const i=ms.indexOf(mes),ant=ms[i+1],desAnt=ant?soma(S.txs.filter(t=>mk(t.date)===ant),t=>t.v<0):0;
+  const delta=desAnt?(des-desAnt)/desAnt:0;
+  const patr=S.txs.reduce((a,t)=>a+t.v,0);
+  $("kpis").innerHTML=[
+   ["Saldo do mês",fmt(sal),sal>=0?"pos":"neg","receitas − despesas"],
+   ["Receitas",fmt(rec),"pos",doMes.filter(t=>t.v>0).length+" entradas"],
+   ["Despesas",fmt(des),"neg",ant?(delta>=0?"▲ ":"▼ ")+pct(Math.abs(delta))+" vs mês anterior":"—"],
+   ["Taxa de poupança",rec?pct(Math.max(sal,0)/rec):"—",sal>=0?"pos":"neg","do que entrou"],
+   ["Acumulado no período",fmt(patr),patr>=0?"pos":"neg","soma de todos os meses"]
+  ].map(k=>`<div class="card kpi"><h2>${k[0]}</h2><div class="v ${k[2]}">${k[1]}</div><div class="s">${k[3]}</div></div>`).join("");
+
+  // categorias
+  const cat={};doMes.filter(t=>t.v<0).forEach(t=>cat[t.cat]=(cat[t.cat]||0)+Math.abs(t.v));
+  const cats=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
+  let off=0,svg='<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bd)" stroke-width="6"/>';
+  cats.forEach(([c,v],k)=>{const p=des?v/des*100:0;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${COR[k%COR.length]}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-off}"/>`;off+=p});
+  $("donut").innerHTML=svg;
+  $("legend").innerHTML=cats.map(([c,v],k)=>`<div><span><span class="dot" style="background:${COR[k%COR.length]}"></span>${c}</span><b>${fmt(v)}</b></div>`).join("")||"Sem despesas";
+
+  // barras
+  const ult=ms.slice(0,6).reverse(),mx=Math.max(1,...ult.map(k=>Math.max(soma(S.txs.filter(t=>mk(t.date)===k),t=>t.v>0),soma(S.txs.filter(t=>mk(t.date)===k),t=>t.v<0))));
+  $("bars").innerHTML=ult.map(k=>{const l=S.txs.filter(t=>mk(t.date)===k),a=soma(l,t=>t.v>0),b=soma(l,t=>t.v<0);
+    return`<div class="bcol"><div class="bpair"><i title="${fmt(a)}" style="height:${a/mx*100}%;background:var(--ok)"></i><i title="${fmt(b)}" style="height:${b/mx*100}%;background:var(--bad)"></i></div><small>${new Date(k+"-01T12:00").toLocaleDateString("pt-BR",{month:"short"}).replace(".","")}</small></div>`}).join("");
+
+  // orçamento
+  $("orc").innerHTML=Object.entries(S.orc).filter(([c,l])=>l>0).map(([c,l])=>{const g=cat[c]||0,p=g/l,cor=p>1?"var(--bad)":p>.8?"var(--warn)":"var(--ok)";
+    return`<div class="bud"><div class="t"><span>${c}</span><span>${fmt(g)} / ${fmt(l)}</span></div><div class="prog"><b style="width:${Math.min(p,1)*100}%;background:${cor}"></b></div></div>`}).join("")||"Defina limites abaixo.";
+  $("orcEdit").innerHTML=Object.entries(S.orc).map(([c,l])=>`<label style="font-size:12px">${c}<br><input type="number" data-c="${c}" value="${l}" style="width:92px"></label>`).join("");
+  $("orcEdit").querySelectorAll("input").forEach(e=>e.onchange=()=>{S.orc[e.dataset.c]=Number(e.value)||0;store("fin_orc",S.orc);render()});
+
+  // top despesas e recorrências
+  $("top").innerHTML=doMes.filter(t=>t.v<0).sort((a,b)=>a.v-b.v).slice(0,5).map(t=>`<div class="tx"><span>${t.desc}<br><small>${t.cat}</small></span><b class="neg">${fmt(t.v)}</b></div>`).join("")||"—";
+  const rc={};S.txs.filter(t=>t.v<0).forEach(t=>{(rc[t.desc]=rc[t.desc]||{n:0,v:0,c:t.cat});rc[t.desc].n++;rc[t.desc].v=Math.abs(t.v)});
+  const rl=Object.entries(rc).filter(([d,o])=>o.n>=3&&o.c==="Assinaturas"||o.n>=3&&o.c==="Moradia"&&d==="Aluguel");
+  $("rec").innerHTML=rl.map(([d,o])=>`<div class="tx"><span>${d}</span><b>${fmt(o.v)}/mês</b></div>`).join("")+(rl.length?`<div class="note">Total fixo: ${fmt(rl.reduce((a,[d,o])=>a+o.v,0))}/mês</div>`:"—");
+
+  // filtros e lista
+  const fc=$("fcat"),sv=fc.value,todas=[...new Set(S.txs.map(t=>t.cat))].sort();
+  fc.innerHTML='<option value="">Todas as categorias</option>'+todas.map(c=>`<option>${c}</option>`).join("");fc.value=sv;
+  const q=$("busca").value.toLowerCase(),tp=$("ftipo").value;
+  $("lista").innerHTML=doMes.filter(t=>(!q||t.desc.toLowerCase().includes(q))&&(!fc.value||t.cat===fc.value)&&(!tp||(tp==="in")===(t.v>0)))
+   .map(t=>`<div class="tx"><span>${t.desc}<br><small>${t.date.split("-").reverse().join("/")} · <span class="tag">${t.cat}</span></small></span><b class="${t.v>0?"pos":"neg"}">${fmt(t.v)}</b></div>`).join("")||"Nada encontrado";
+  $("fonte").textContent=S.fonte==="demo"?"Dados de demonstração":"Dados importados da Pluggy";
+}
+
+function carregar(){
+  const o=store("fin_orc");if(o)S.orc=o;
+  const d=store("fin_txs");if(d&&d.length){S.txs=d;S.fonte="real"}else{S.txs=demo();S.fonte="demo"}
+}
+$("mes").onchange=render;["busca","fcat","ftipo"].forEach(i=>$(i).oninput=render);
+$("imp").onclick=()=>{try{S.txs=importar($("json").value);S.fonte="real";store("fin_txs",S.txs);$("mes").dataset.ok="";$("msg").textContent="✓ "+S.txs.length+" transações importadas";render()}catch(e){$("msg").textContent="Erro: "+e.message}};
+$("demo").onclick=()=>{store("fin_txs",[]);S.txs=demo();S.fonte="demo";$("mes").dataset.ok="";render()};
+$("tema").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).getPropertyValue("--bg").trim()==="#0f1115";r.setAttribute("data-theme",d?"light":"dark")};
+async function sync(){
+  const u=$("wurl").value.trim().replace(/\/$/,""),k=$("wtok").value.trim();
+  if(!u||!k){$("smsg").textContent="Preencha URL e token";return}
+  store("fin_w",{u,k});$("smsg").textContent="Sincronizando…";
+  try{const r=await fetch(u+"/transactions",{headers:{Authorization:"Bearer "+k}});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    S.txs=importar(await r.text());S.fonte="real";store("fin_txs",S.txs);store("fin_last",Date.now());
+    $("mes").dataset.ok="";$("smsg").textContent="✓ "+S.txs.length+" transações · "+new Date().toLocaleTimeString("pt-BR");render()}
+  catch(e){$("smsg").textContent="Erro: "+e.message}}
+$("sync").onclick=sync;
+const w=store("fin_w");if(w){$("wurl").value=w.u;$("wtok").value=w.k}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+carregar();render();
+if(w&&Date.now()-(store("fin_last")||0)>6*3600e3)sync();
+</script>
+</body>
+</html>

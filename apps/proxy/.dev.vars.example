@@ -1,0 +1,7 @@
+# Copy this file to .dev.vars for local Worker development.
+# Keep the real .dev.vars file out of version control.
+CLIENT_ID=replace-with-pluggy-client-id
+CLIENT_SECRET=replace-with-pluggy-client-secret
+ITEM_IDS=replace-with-item-uuid
+APP_TOKEN=replace-with-a-long-random-app-token
+ALLOWED_ORIGIN=http://localhost:5173
