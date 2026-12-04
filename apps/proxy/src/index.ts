@@ -23,7 +23,7 @@ app.use('/v1/*', async (context, next) => {
 
   const legacyTokenValid = isValidAppToken(context.req.header('Authorization'), context.env.APP_TOKEN);
   if (!legacyTokenValid && !(await isAuthorizedFinanceUser(context.req.header('Authorization'), context.env))) {
-    const configured = Boolean(context.env.SUPABASE_URL && context.env.SUPABASE_PUBLISHABLE_KEY && context.env.FINANCE_OWNER_USER_ID);
+    const configured = Boolean(context.env.APP_TOKEN || (context.env.SUPABASE_URL && context.env.SUPABASE_PUBLISHABLE_KEY && context.env.FINANCE_OWNER_USER_ID));
     return context.json({ error: configured ? 'UNAUTHORIZED' : 'PROXY_NOT_CONFIGURED' }, configured ? 401 : 503);
   }
   const ip = context.req.header('CF-Connecting-IP') ?? 'unknown';
