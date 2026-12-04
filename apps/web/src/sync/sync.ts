@@ -66,10 +66,12 @@ export async function applySyncPayload(payload: SyncResponse, database: FinanceD
       let account = await database.accounts.where('externalId').equals(`pluggy:${remote.id}`).first();
       if (!account && fingerprint) account = await database.accounts.where('providerFingerprint').equals(fingerprint).first();
       const id = account?.id ?? createId('account');
+      const reportedBalanceCents = Math.round((Number(remote.balance) || 0) * 100);
+      const isCreditCard = remote.type === 'CREDIT' || remote.subtype === 'CREDIT_CARD';
       const next: Account = {
         id, externalId: `pluggy:${remote.id}`, connectionId: typeof remote.itemId === 'string' ? remote.itemId : undefined,
         providerFingerprint: fingerprint, kind: accountKind(remote), name: remote.name || account?.name || 'Conta conectada',
-        numberMasked: accountNumberLastFour(remote), balanceCents: Math.round((Number(remote.balance) || 0) * 100),
+        numberMasked: accountNumberLastFour(remote), balanceCents: isCreditCard ? -reportedBalanceCents : reportedBalanceCents,
         currency: 'BRL', includeInNetWorth: account?.includeInNetWorth ?? true, archived: false,
         color: account?.color, icon: account?.icon, createdAt: account?.createdAt ?? now, updatedAt: now,
       };

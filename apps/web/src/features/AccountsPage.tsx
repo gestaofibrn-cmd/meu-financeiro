@@ -69,7 +69,7 @@ export function AccountsPage({ accounts, onSave, onEdit, onArchive }: AccountsPa
         <button className="primary-button" onClick={startNew}>Adicionar conta <span>＋</span></button>
       </div>
 
-      <div className="card account-summary"><div><span>Saldo das contas ativas</span><strong>{formatMoneyCents(total)}</strong></div><span className="account-summary-count">{visibleAccounts.length} {visibleAccounts.length === 1 ? 'conta' : 'contas'}</span></div>
+      <div className="card account-summary"><div><span>Saldo líquido das contas ativas</span><strong>{formatMoneyCents(total)}</strong><small>Faturas de cartão são descontadas do total.</small></div><span className="account-summary-count">{visibleAccounts.length} {visibleAccounts.length === 1 ? 'conta' : 'contas'}</span></div>
 
       {formOpen && (
         <form className="card editor-form" onSubmit={submit}>
@@ -92,7 +92,7 @@ export function AccountsPage({ accounts, onSave, onEdit, onArchive }: AccountsPa
         ) : visibleAccounts.map((account) => (
           <div className="account-item" key={account.id}>
             <span className="account-icon" style={{ background: account.color ?? '#e8f1eb' }}>{account.icon ?? '▤'}</span>
-            <div className="account-item-copy"><strong>{account.name}</strong><small>{accountKindLabel(account.kind)}{account.includeInNetWorth ? '' : ' · fora do saldo total'}</small></div>
+            <div className="account-item-copy"><strong>{account.name}</strong><small>{account.kind === 'credit_card' ? 'Cartão de crédito · fatura em aberto' : accountKindLabel(account.kind)}{account.includeInNetWorth ? '' : ' · fora do saldo total'}</small></div>
             <strong className="account-item-balance">{formatMoneyCents(account.balanceCents)}</strong>
             <button className="text-link" onClick={() => startEdit(account)}>Editar</button>
             <button className="subtle-button" onClick={() => void onArchive(account.id, true)}>Arquivar</button>

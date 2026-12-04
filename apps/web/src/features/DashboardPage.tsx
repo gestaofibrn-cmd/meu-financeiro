@@ -92,7 +92,7 @@ export function DashboardPage({
       ) : (
         <>
           <div className="grid kpis finance-kpis">
-            <Kpi title="Saldo das contas" value={showValues(summary.balanceCents)} note={`${accounts.filter((account) => !account.archived).length} contas ativas`} />
+            <Kpi title="Saldo líquido das contas" value={showValues(summary.balanceCents)} note={`${accounts.filter((account) => !account.archived).length} contas ativas · faturas de cartão descontadas`} />
             <Kpi title="Receitas do mês" value={showValues(summary.incomeCents)} note="Entradas lançadas" tone="positive" />
             <Kpi title="Despesas do mês" value={showValues(summary.expenseCents)} note="Saídas lançadas" tone="negative" />
             <Kpi title="Resultado do mês" value={showValues(summary.resultCents)} note="Receitas menos despesas" tone={summary.resultCents >= 0 ? 'positive' : 'negative'} />
@@ -120,7 +120,7 @@ export function DashboardPage({
               {accounts.filter((account) => !account.archived).slice(0, 5).map((account) => (
                 <div className="expense-row account-row" key={account.id}>
                   <span className="account-icon" style={{ background: account.color ?? '#e8f1eb' }}>{account.icon ?? '▤'}</span>
-                  <span className="expense-info"><strong>{account.name}</strong><small>{accountKindLabel(account.kind)}</small></span>
+                  <span className="expense-info"><strong>{account.name}</strong><small>{account.kind === 'credit_card' ? 'Cartão · fatura em aberto' : accountKindLabel(account.kind)}</small></span>
                   <b>{showValues(account.balanceCents)}</b>
                 </div>
               ))}

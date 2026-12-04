@@ -6,6 +6,8 @@ Aplicativo pessoal de finanças em português do Brasil. A Fase 2 adiciona sincr
 
 **Fases 1 e 2 — Núcleo local e conexão MeuPluggy.** Inclui armazenamento local Dexie, contas e lançamentos, categorias editáveis, painel mensal, demonstração, importação CSV/JSON e um Cloudflare Worker que consulta até cinco itens MeuPluggy. Credenciais Pluggy ficam somente no Worker; proxy e token do app são configurados na área **Conexões**.
 
+Saldos de cartões conectados representam faturas em aberto: são exibidos como valores devidos e descontados do saldo líquido das contas.
+
 ## Requisitos
 
 - Node.js 22.12 ou superior
