@@ -4,7 +4,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   workers: 1,
-  reporter: 'list',
+  reporter: [
+    ['list'],
+    ['json', { outputFile: 'test-results/e2e-report.json' }],
+  ],
   expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://127.0.0.1:4175',
