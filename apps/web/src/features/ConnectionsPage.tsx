@@ -3,6 +3,7 @@ import type { Connection, SyncLog } from '@financas/shared';
 import type { ProxySettings, SyncResult } from '../sync/sync';
 
 interface ConnectionsPageProps {
+  ownerUserId: string;
   connections: Connection[];
   syncLogs: SyncLog[];
   settings: ProxySettings;
@@ -13,10 +14,11 @@ interface ConnectionsPageProps {
   onSync: () => Promise<SyncResult>;
 }
 
-export function ConnectionsPage({ connections, syncLogs, settings, lastSync, busy, message, onSave, onSync }: ConnectionsPageProps) {
+export function ConnectionsPage({ ownerUserId, connections, syncLogs, settings, lastSync, busy, message, onSave, onSync }: ConnectionsPageProps) {
   const [proxyUrl, setProxyUrl] = useState(settings.proxyUrl);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [copyMessage, setCopyMessage] = useState('');
 
   useEffect(() => { setProxyUrl(settings.proxyUrl); }, [settings.proxyUrl]);
 
@@ -27,8 +29,18 @@ export function ConnectionsPage({ connections, syncLogs, settings, lastSync, bus
     finally { setSaving(false); }
   }
 
+  async function copyOwnerId() {
+    try {
+      await navigator.clipboard.writeText(ownerUserId);
+      setCopyMessage('Código copiado.');
+    } catch {
+      setCopyMessage('Selecione e copie o código acima.');
+    }
+  }
+
   return <div className="feature-page">
     <div className="feature-heading"><div><p className="eyebrow">DADOS BANCÁRIOS</p><h1>Conexões</h1><p className="intro">Veja o estado dos bancos ligados e atualize seus lançamentos.</p></div></div>
+    <section className="card connections-card"><div className="card-heading"><div><h2>Identificação da conta</h2><p>Este código restringe o acesso bancário à sua conta.</p><code className="account-id-value">{ownerUserId}</code>{copyMessage && <small className="form-note" role="status">{copyMessage}</small>}</div><button className="secondary-button" onClick={() => void copyOwnerId()}>Copiar código</button></div></section>
     <section className="card connections-card">
       <div className="card-heading"><div><h2>Instituições conectadas</h2><p>{lastSync ? `Última consulta: ${formatDateTime(lastSync)}` : 'Ainda não houve sincronização.'}</p></div><button className="secondary-button" onClick={() => void onSync().catch(() => undefined)} disabled={busy || !settings.proxyUrl}>{busy ? 'Atualizando…' : 'Sincronizar agora'}</button></div>
       {connections.length === 0 ? <div className="empty-state compact-empty"><strong>Nenhuma instituição adicionada</strong><p>Configure o proxy abaixo e informe os IDs dos itens MeuPluggy no Worker.</p></div> : <div className="connection-list">{connections.map((connection) => <article className="connection-item" key={connection.id}>

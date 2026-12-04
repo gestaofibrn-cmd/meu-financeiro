@@ -50,6 +50,7 @@ a:focus-visible {
 .account-email { max-width: 180px; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .cloud-migration-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 20px; padding: 18px 20px; border: 1px solid #c7ddcf; border-radius: 12px; background: var(--pale-green); }
 .cloud-migration-banner p { max-width: 700px; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.account-id-value { display: block; margin-top: 8px; overflow-wrap: anywhere; color: var(--muted); font-size: 12px; }
 @media (max-width: 680px) { .auth-card { padding: 28px 22px; } .cloud-migration-banner { align-items: stretch; flex-direction: column; } .account-email { display: none; } }
 .connections-card { margin-bottom: 18px; }
 .connection-list { display: grid; }

@@ -89,7 +89,7 @@ function App() {
             {active === 'Categorias' && <CategoriesPage categories={finance.categories} onSave={finance.addCategory} onEdit={finance.editCategory} onMerge={finance.mergeCategories} />}
             {active === 'Transações' && <TransactionsPage accounts={finance.accounts} categories={finance.categories} transactions={finance.transactions} onCreate={finance.addTransaction} onUpdate={finance.editTransaction} onDelete={finance.removeTransaction} onBulkEdit={finance.bulkEdit} />}
             {active === 'Importar' && <ImportPage accounts={finance.accounts} onImport={finance.importTransactions} />}
-            {active === 'Conexões' && <ConnectionsPage connections={finance.connections} syncLogs={finance.syncLogs} settings={finance.proxySettings} lastSync={finance.lastPluggySyncAt} busy={finance.syncBusy} message={finance.syncMessage} onSave={finance.configureProxy} onSync={finance.syncPluggy} />}
+            {active === 'Conexões' && <ConnectionsPage ownerUserId={session?.user.id ?? ''} connections={finance.connections} syncLogs={finance.syncLogs} settings={finance.proxySettings} lastSync={finance.lastPluggySyncAt} busy={finance.syncBusy} message={finance.syncMessage} onSave={finance.configureProxy} onSync={finance.syncPluggy} />}
             {!coreSections.some((section) => section.name === active) && <div className="empty-route"><span className="empty-route-icon" aria-hidden="true">✦</span><p className="welcome-label">PRÓXIMAS FASES</p><h2>{active}</h2><p>Esta área será construída nas próximas etapas do projeto.</p><button className="primary-button" onClick={() => navigate('Início')}>Voltar ao início <span>→</span></button></div>}
           </Suspense>
         </>}

@@ -4,3 +4,5 @@ compatibility_date = "2025-12-03"
 
 [vars]
 ALLOWED_ORIGIN = "https://gestaofibrn-cmd.github.io,http://localhost:5173"
+SUPABASE_URL = "https://lnxgsvukxkrtmrbnainy.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zX-xppvtKrrj04f86tr0LA_cst3Y6_b"
