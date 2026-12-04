@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useFinanceStore } from './state/finance-store';
 import { DashboardPage } from './features/DashboardPage';
+import { SignInPage } from './cloud/SignInPage';
+import { supabase } from './cloud/supabase';
+import type { Session } from '@supabase/supabase-js';
 
 const AccountsPage = lazy(() => import('./features/AccountsPage').then((module) => ({ default: module.AccountsPage })));
 const CategoriesPage = lazy(() => import('./features/CategoriesPage').then((module) => ({ default: module.CategoriesPage })));
@@ -22,26 +25,44 @@ function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [month, setMonth] = useState(localMonth());
   const [privacy, setPrivacy] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const autoSyncAttempt = useRef('');
   const finance = useFinanceStore();
+  const testMode = import.meta.env.MODE === 'test';
 
-  useEffect(() => { void finance.hydrate(); }, []);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => { if (active) { setSession(data.session); setAuthLoading(false); } });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      setAuthLoading(false);
+      if (!nextSession && !testMode) void useFinanceStore.getState().resetCloudSession();
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+  useEffect(() => { if (session) void finance.hydrate(session.user.id); }, [session?.user.id]);
+  useEffect(() => { if (testMode) void finance.hydrate(); }, [testMode]);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     window.addEventListener('online', update); window.addEventListener('offline', update);
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
   useEffect(() => {
-    if (!finance.initialized || !online || finance.syncBusy || !finance.proxySettings.proxyUrl || !finance.proxySettings.appToken) return;
+    if (!session || !finance.initialized || !online || finance.syncBusy || !finance.proxySettings.proxyUrl) return;
     const last = finance.lastPluggySyncAt ? new Date(finance.lastPluggySyncAt).getTime() : 0;
     if (Date.now() - last < 6 * 60 * 60 * 1000) return;
     const attemptKey = `${finance.proxySettings.proxyUrl}:${finance.lastPluggySyncAt ?? 'first'}`;
     if (autoSyncAttempt.current === attemptKey) return;
     autoSyncAttempt.current = attemptKey;
     void finance.syncPluggy().catch(() => undefined);
-  }, [finance.initialized, finance.proxySettings.proxyUrl, finance.proxySettings.appToken, finance.lastPluggySyncAt, finance.syncBusy, online]);
+  }, [session?.user.id, finance.initialized, finance.proxySettings.proxyUrl, finance.lastPluggySyncAt, finance.syncBusy, online]);
 
   function navigate(page: string): void { setActive(page); setMoreOpen(false); }
+
+  if (authLoading) return <main className="auth-shell"><div className="loading-state" role="status">Verificando seu acesso…</div></main>;
+  if (!session && !testMode) return <SignInPage />;
 
   return <div className={`app-shell${dark ? ' theme-dark' : ''}`}>
     <aside className="sidebar" aria-label="Navegação principal">
@@ -51,16 +72,17 @@ function App() {
         <span className="nav-caption secondary-caption">EM BREVE</span>
         {futureSections.map((name) => <NavButton key={name} section={{ name, icon: '·' }} active={active} onClick={() => navigate(name)} />)}
       </nav>
-      <div className="sidebar-footer"><span className="privacy-dot" /> Seus dados ficam no aparelho</div>
+      <div className="sidebar-footer"><span className="privacy-dot" /> Sincronizado com segurança</div>
     </aside>
 
     <main className="main-area">
       <header className="topbar">
         <div className="mobile-brand"><span className="brand-mark">f</span> finanças<span className="brand-period">.</span></div>
-        <div className="topbar-right"><span className={`connection ${online ? '' : 'offline'}`}><span className="connection-dot" /> {online ? 'Só neste aparelho' : 'Modo offline'}</span><button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? '☼' : '◐'}</button></div>
+        <div className="topbar-right"><span className={`connection ${online ? '' : 'offline'}`}><span className="connection-dot" /> {online ? 'Nuvem sincronizada' : 'Sem conexão'}</span>{session && <><span className="account-email">{session.user.email}</span><button className="text-button" onClick={() => void supabase.auth.signOut()}>Sair</button></>}<button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? '☼' : '◐'}</button></div>
       </header>
       <section className="page-content" aria-live="polite">
-        {finance.loading ? <div className="loading-state" role="status">Preparando seu espaço…</div> : finance.error ? <div className="error-state" role="alert"><strong>Não foi possível abrir seus dados.</strong><p>{finance.error}</p><button className="secondary-button" onClick={() => { finance.clearError(); void finance.hydrate(); }}>Tentar novamente</button></div> : <>
+        {finance.loading ? <div className="loading-state" role="status">Abrindo seus dados na nuvem…</div> : finance.error ? <div className="error-state" role="alert"><strong>Não foi possível abrir seus dados.</strong><p>{finance.error}</p><button className="secondary-button" onClick={() => { finance.clearError(); void finance.hydrate(session?.user.id); }}>Tentar novamente</button></div> : <>
+          {finance.legacyAvailable && <section className="cloud-migration-banner"><div><strong>Encontramos dados antigos neste navegador</strong><p>Copie contas, categorias e lançamentos para sua nuvem. A cópia antiga continuará intacta neste aparelho até você decidir removê-la.</p></div><button className="primary-button" onClick={() => { if (window.confirm('Copiar os dados financeiros deste navegador para sua conta na nuvem?')) void finance.migrateLegacy().catch((error: unknown) => window.alert(error instanceof Error ? error.message : 'Não foi possível copiar os dados.')); }}>Copiar para a nuvem</button></section>}
           <Suspense fallback={<div className="loading-state" role="status">Abrindo esta área…</div>}>
             {active === 'Início' && <DashboardPage accounts={finance.accounts} categories={finance.categories} transactions={finance.transactions} month={month} onMonthChange={setMonth} privacy={privacy} onPrivacyChange={() => setPrivacy((value) => !value)} dataSource={finance.dataSource} onNavigate={navigate} onLoadDemo={() => void finance.addDemoData(240).catch((error: unknown) => window.alert(error instanceof Error ? error.message : 'Não foi possível criar a demonstração.'))} onClearDemo={() => { if (window.confirm('Remover os lançamentos fictícios da demonstração?')) void finance.clearDemoData(); }} />}
             {active === 'Contas' && <AccountsPage accounts={finance.accounts} onSave={finance.addAccount} onEdit={finance.editAccount} onArchive={finance.setAccountArchived} />}

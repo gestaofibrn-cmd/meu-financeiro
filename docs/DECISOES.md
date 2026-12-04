@@ -41,3 +41,11 @@
 
 - O app é publicado como site de projeto em `/meu-financeiro/`. O modo `pages` define base, escopo e caminhos da PWA para esse subdiretório; desenvolvimento e testes locais continuam usando `/`.
 - O workflow publica somente após CI verde no push à `main`, com permissões de Pages isoladas nos jobs de publicação. O conteúdo é público e não inclui dados financeiros locais ou credenciais do proxy.
+
+## 2026-12-04 — Sincronização em nuvem
+
+- O Supabase existente `Meu Financeiro` em `us-east-1` é o armazenamento central. `finance_snapshots` contém um JSON por usuário; RLS limita todas as operações a `auth.uid() = user_id` e a publicação Realtime propaga alterações.
+- O acesso usa link de e-mail e PKCE. A sessão de autenticação fica somente no armazenamento de sessão do navegador; registros financeiros usam um IndexedDB em memória e são enviados ao Supabase após cada alteração. Sem internet, o app não promete gravação offline.
+- No primeiro acesso, o app oferece copiar os dados do antigo IndexedDB para a nuvem; a cópia antiga não é removida automaticamente. A exclusão exige ação explícita depois da conferência da migração.
+- A Pluggy continua no Worker. O proxy valida o JWT Supabase e deve limitar a consulta ao UUID do usuário dono; o segredo da Pluggy não sai do Worker. A antiga autorização por token compartilhado será retirada ao finalizar a configuração da produção.
+- O publishable key do Supabase pode ser embutido no app; segredo de serviço nunca é enviado ao navegador. A tabela de snapshot não armazena `appToken`.

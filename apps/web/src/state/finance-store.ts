@@ -5,6 +5,8 @@ import { ensureDefaultCategories, createCategory, mergeCategories, updateCategor
 import { createTransaction, deleteTransaction, importTransactions, updateTransaction, bulkEditTransactions, type ImportedTransaction, type TransactionInput } from '../db/transactions';
 import { db } from '../db/schema';
 import { readProxySettings, saveProxySettings, syncWithProxy, type ProxySettings, type SyncResult } from '../sync/sync';
+import { supabase } from '../cloud/supabase';
+import { loadCloudSnapshot, mergeMemorySnapshot, readLegacyDeviceSnapshot, replaceMemorySnapshot, saveCloudSnapshot } from '../cloud/snapshot';
 
 type DataSource = 'empty' | 'local' | 'demo';
 
@@ -21,9 +23,15 @@ interface FinanceState {
   dataSource: DataSource;
   loading: boolean;
   initialized: boolean;
+  cloudReady: boolean;
+  legacyAvailable: boolean;
+  cloudUserId?: string;
+  cloudRevision?: number;
   error: string | null;
-  hydrate: () => Promise<void>;
-  refresh: () => Promise<void>;
+  hydrate: (userId?: string) => Promise<void>;
+  refresh: (persist?: boolean) => Promise<void>;
+  migrateLegacy: () => Promise<void>;
+  resetCloudSession: () => Promise<void>;
   addDemoData: (count?: number) => Promise<void>;
   clearDemoData: () => Promise<void>;
   addAccount: (input: AccountInput) => Promise<void>;
@@ -56,15 +64,44 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   dataSource: 'empty',
   loading: true,
   initialized: false,
+  cloudReady: false,
+  legacyAvailable: false,
   error: null,
 
-  hydrate: async () => {
-    if (get().initialized) return;
-    set({ loading: true, error: null });
+  hydrate: async (userId) => {
+    if (userId && get().initialized && get().cloudReady && get().cloudUserId === userId) return;
+    if (userId && get().loading && get().cloudUserId === userId) return;
+    set({ loading: true, error: null, ...(userId ? { cloudUserId: userId } : {}) });
     try {
-      await ensureDefaultCategories();
-      await get().refresh();
-      set({ initialized: true, loading: false });
+      let remote = { exists: false, revision: 0, legacyImported: false };
+      let legacyAvailable = false;
+      if (userId) {
+        remote = await loadCloudSnapshot(supabase, userId);
+        if (!remote.exists) {
+          await replaceMemorySnapshot({}, db);
+          await ensureDefaultCategories();
+        }
+        const legacy = await readLegacyDeviceSnapshot();
+        const hasLegacyData = Boolean(legacy.accounts.length || legacy.transactions.length || legacy.connections.length || legacy.categories.length > 0);
+        legacyAvailable = !remote.legacyImported && hasLegacyData;
+      } else {
+        await ensureDefaultCategories();
+      }
+      await get().refresh(false);
+      set({ initialized: true, cloudReady: Boolean(userId), cloudRevision: remote.revision, cloudUserId: userId, legacyAvailable, loading: false });
+      if (!remote.exists && userId) void get().refresh(true).catch((error) => set({ error: errorMessage(error) }));
+      if (userId) {
+        supabase.removeAllChannels();
+        supabase.channel(`finance-snapshot-${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_snapshots', filter: `user_id=eq.${userId}` }, async (event) => {
+          const nextRevision = Number((event.new as { revision?: number } | undefined)?.revision) || 0;
+          if (nextRevision <= (get().cloudRevision ?? 0)) return;
+          const latest = await loadCloudSnapshot(supabase, userId);
+          set({ cloudRevision: latest.revision });
+          await get().refresh(false);
+        })
+        .subscribe();
+      }
     } catch (error) {
       set({
         loading: false,
@@ -74,7 +111,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  refresh: async () => {
+  refresh: async (persist = true) => {
     const [accounts, categories, transactions, demoSetting, connections, syncLogs, proxySettings, lastSync] = await Promise.all([
       db.accounts.toArray(),
       db.categories.toArray(),
@@ -91,6 +128,29 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         ? 'local'
         : 'empty';
     set({ accounts, categories, transactions, dataSource, connections, syncLogs, proxySettings, lastPluggySyncAt: typeof lastSync?.value === 'string' ? lastSync.value : undefined, error: null });
+    if (persist && get().cloudReady && get().cloudUserId) {
+      const revision = await saveCloudSnapshot(supabase, get().cloudUserId!, db);
+      set({ cloudRevision: revision });
+    }
+  },
+
+  migrateLegacy: async () => {
+    const legacy = await readLegacyDeviceSnapshot();
+    if (!Object.values(legacy).some((rows) => rows.length > 0)) {
+      set({ legacyAvailable: false });
+      throw new Error('Não encontrei dados financeiros antigos neste navegador.');
+    }
+    await mergeMemorySnapshot(legacy, db);
+    await db.settings.put({ key: 'legacyImportCompletedAt', value: new Date().toISOString() });
+    set({ legacyAvailable: false });
+    await get().refresh(true);
+  },
+
+  resetCloudSession: async () => {
+    await db.transaction('rw', [db.accounts, db.categories, db.transactions, db.settings, db.connections, db.syncLogs], async () => {
+      await Promise.all([db.accounts.clear(), db.categories.clear(), db.transactions.clear(), db.settings.clear(), db.connections.clear(), db.syncLogs.clear()]);
+    });
+    set({ accounts: [], categories: [], transactions: [], connections: [], syncLogs: [], proxySettings: { proxyUrl: '', appToken: '' }, lastPluggySyncAt: undefined, dataSource: 'empty', initialized: false, cloudReady: false, cloudUserId: undefined, cloudRevision: undefined, legacyAvailable: false, loading: true, error: null });
   },
 
   addDemoData: async (count = 240) => {

@@ -1,6 +1,7 @@
 import type { Account, Connection, SyncLog, Transaction } from '@financas/shared';
 import { createId, createFingerprint } from '../db/ids';
 import { db, type FinanceDatabase } from '../db/schema';
+import { supabase } from '../cloud/supabase';
 
 type RemoteItem = { id: string; status?: string; executionStatus?: string; connector?: { name?: string; imageUrl?: string }; lastUpdatedAt?: string | null; consentExpiresAt?: string | null; error?: { code?: string; message?: string } | null };
 type RemoteAccount = Record<string, unknown> & { id?: string; itemId?: string; name?: string; type?: string; subtype?: string; balance?: number; currencyCode?: string; number?: string; bankData?: Record<string, unknown>; creditData?: Record<string, unknown> };
@@ -12,25 +13,25 @@ export interface SyncResult { added: number; updated: number; errors: SyncLog['e
 
 export async function saveProxySettings(settings: ProxySettings, database: FinanceDatabase = db): Promise<void> {
   const proxyUrl = normalizeProxyUrl(settings.proxyUrl);
-  const appToken = settings.appToken.trim();
-  if (appToken.length < 24 || appToken.length > 256) throw new Error('O token de acesso precisa ter entre 24 e 256 caracteres.');
-  await database.settings.bulkPut([{ key: 'proxyUrl', value: proxyUrl }, { key: 'appToken', value: appToken }]);
+  await database.settings.put({ key: 'proxyUrl', value: proxyUrl });
 }
 
 export async function readProxySettings(database: FinanceDatabase = db): Promise<ProxySettings> {
-  const [url, token] = await Promise.all([database.settings.get('proxyUrl'), database.settings.get('appToken')]);
-  return { proxyUrl: typeof url?.value === 'string' ? url.value : '', appToken: typeof token?.value === 'string' ? token.value : '' };
+  const url = await database.settings.get('proxyUrl');
+  return { proxyUrl: typeof url?.value === 'string' ? url.value : 'https://financas-proxy.gestaofibrn.workers.dev', appToken: '' };
 }
 
 export async function syncWithProxy(database: FinanceDatabase = db, fetcher: typeof fetch = fetch): Promise<SyncResult> {
   if ((await database.settings.get('demoMode'))?.value === true) throw new Error('Encerre a demonstração antes de conectar dados reais.');
   const settings = await readProxySettings(database);
-  if (!settings.proxyUrl || !settings.appToken) throw new Error('Configure o endereço do proxy e o token de acesso.');
+  if (!settings.proxyUrl) throw new Error('O endereço do proxy ainda não foi configurado.');
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Entre novamente para consultar as conexões bancárias.');
   const startedAt = new Date().toISOString();
   const lastSync = await database.settings.get('lastPluggySyncAt');
   const since = typeof lastSync?.value === 'string' ? overlapDate(lastSync.value, 7) : overlapDate(startedAt, 200);
-  const response = await fetcher(`${settings.proxyUrl}/v1/sync?since=${since}`, { headers: { Authorization: `Bearer ${settings.appToken}` }, cache: 'no-store' });
-  if (!response.ok) throw new Error(response.status === 401 ? 'Token do proxy inválido.' : response.status === 429 ? 'Muitas tentativas. Aguarde um minuto e tente novamente.' : `Proxy indisponível (HTTP ${response.status}).`);
+  const response = await fetcher(`${settings.proxyUrl}/v1/sync?since=${since}`, { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' });
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sua sessão não tem acesso às conexões bancárias.' : response.status === 429 ? 'Muitas tentativas. Aguarde um minuto e tente novamente.' : `Proxy indisponível (HTTP ${response.status}).`);
   const payload = await response.json() as SyncResponse;
   const result = await applySyncPayload(payload, database);
   const finishedAt = new Date().toISOString();

@@ -9,7 +9,8 @@ app.use('/v1/*', async (context, next) => {
   context.header('Cache-Control', 'no-store');
   context.header('Vary', 'Origin');
   const origin = context.req.header('Origin');
-  if (origin && (!context.env.ALLOWED_ORIGIN || origin !== context.env.ALLOWED_ORIGIN)) {
+  const allowedOrigins = (context.env.ALLOWED_ORIGIN ?? 'http://localhost:5173,https://gestaofibrn-cmd.github.io').split(',').map((value) => value.trim()).filter(Boolean);
+  if (origin && !allowedOrigins.includes(origin)) {
     return context.json({ error: 'ORIGIN_NOT_ALLOWED' }, 403);
   }
   if (origin) {
@@ -20,8 +21,10 @@ app.use('/v1/*', async (context, next) => {
   }
   if (context.req.method === 'OPTIONS') return context.body(null, 204);
 
-  if (!isValidAppToken(context.req.header('Authorization'), context.env.APP_TOKEN)) {
-    return context.json({ error: context.env.APP_TOKEN ? 'UNAUTHORIZED' : 'PROXY_NOT_CONFIGURED' }, context.env.APP_TOKEN ? 401 : 503);
+  const legacyTokenValid = isValidAppToken(context.req.header('Authorization'), context.env.APP_TOKEN);
+  if (!legacyTokenValid && !(await isAuthorizedFinanceUser(context.req.header('Authorization'), context.env))) {
+    const configured = Boolean(context.env.SUPABASE_URL && context.env.SUPABASE_PUBLISHABLE_KEY && context.env.FINANCE_OWNER_USER_ID);
+    return context.json({ error: configured ? 'UNAUTHORIZED' : 'PROXY_NOT_CONFIGURED' }, configured ? 401 : 503);
   }
   const ip = context.req.header('CF-Connecting-IP') ?? 'unknown';
   if (!consumeRateLimit(ip)) {
@@ -68,4 +71,19 @@ function validDate(value: string): boolean {
 function defaultSince(): string {
   const date = new Date(); date.setUTCDate(date.getUTCDate() - 200);
   return date.toISOString().slice(0, 10);
+}
+
+async function isAuthorizedFinanceUser(authorization: string | undefined, env: ProxyBindings): Promise<boolean> {
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.FINANCE_OWNER_USER_ID) return false;
+  try {
+    const response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return false;
+    const user = await response.json() as { id?: string };
+    return user.id === env.FINANCE_OWNER_USER_ID;
+  } catch {
+    return false;
+  }
 }

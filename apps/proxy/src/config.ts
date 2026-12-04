@@ -4,6 +4,9 @@ export interface ProxyBindings {
   ITEM_IDS?: string;
   APP_TOKEN?: string;
   ALLOWED_ORIGIN?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
+  FINANCE_OWNER_USER_ID?: string;
 }
 
 export const PLUGGY_BASE_URL = 'https://api.pluggy.ai';

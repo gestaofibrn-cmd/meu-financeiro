@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
 import type { Account, Category, Connection, Setting, SyncLog, Transaction } from '@financas/shared';
 
 export class FinanceDatabase extends Dexie {
@@ -9,8 +9,8 @@ export class FinanceDatabase extends Dexie {
   connections!: EntityTable<Connection, 'id'>;
   syncLogs!: EntityTable<SyncLog, 'id'>;
 
-  constructor(name = 'financas-pessoais') {
-    super(name);
+  constructor(name = 'financas-pessoais', options?: DexieOptions) {
+    super(name, options);
     this.version(1).stores({
       accounts: 'id, externalId, kind, archived, includeInNetWorth',
       categories: 'id, parentId, name, kind, archived',
@@ -30,4 +30,17 @@ export class FinanceDatabase extends Dexie {
   }
 }
 
-export const db = new FinanceDatabase();
+// Os registros financeiros vivem somente nesta memória durante a sessão.
+// A cópia persistente é o snapshot protegido no Supabase.
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+const volatileIndexedDB = new IDBFactory();
+export const db = new FinanceDatabase('financas-pessoais-em-memoria', {
+  indexedDB: volatileIndexedDB,
+  IDBKeyRange,
+});
+
+export async function clearVolatileFinanceData(): Promise<void> {
+  await db.transaction('rw', [db.accounts, db.categories, db.transactions, db.settings, db.connections, db.syncLogs], async () => {
+    await Promise.all([db.accounts.clear(), db.categories.clear(), db.transactions.clear(), db.settings.clear(), db.connections.clear(), db.syncLogs.clear()]);
+  });
+}
