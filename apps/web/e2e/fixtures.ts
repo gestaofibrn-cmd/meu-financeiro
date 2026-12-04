@@ -4,7 +4,12 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     await page.route('https://lnxgsvukxkrtmrbnainy.supabase.co/rest/v1/finance_snapshots**', async (route) => {
       if (route.request().method() === 'GET') {
-        await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '*/0' }, body: '[]' });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'content-range': '0-0/1' },
+          body: JSON.stringify({ payload: { accounts: [], categories: [], transactions: [], settings: [], connections: [], syncLogs: [] }, revision: 1 }),
+        });
       } else {
         await route.fulfill({ status: 204, body: '' });
       }
