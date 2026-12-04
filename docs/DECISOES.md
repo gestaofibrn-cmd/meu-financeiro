@@ -35,6 +35,7 @@
 - A sincronização automática acontece ao abrir o app quando a última consulta tem mais de seis horas. Falhas parciais ficam no histórico; dados antigos não são removidos por falha remota.
 - A demonstração precisa ser encerrada antes de sincronizar dados reais para evitar mistura de lançamentos fictícios e pessoais. Testes usam MSW e IndexedDB falso, sem credenciais ou dados bancários reais.
 - Não há sincronização entre aparelhos nesta fase. A URL do proxy e o token precisam ser configurados em cada aparelho; os dados continuam locais.
+- O postinstall do MSW fica explicitamente bloqueado em `pnpm-workspace.yaml`: os testes usam `msw/node` e não configuram `workerDirectory`, então não precisam copiar o service worker para o navegador.
 
 ## 2026-12-04 — Publicação web no GitHub Pages
 
