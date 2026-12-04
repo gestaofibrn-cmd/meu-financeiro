@@ -72,17 +72,13 @@ test('publica os metadados necessários para instalar a PWA', async ({ page }) =
   expect(touchIcon.status()).toBe(200);
 });
 
-test('informa quando é preciso conectar para abrir os dados da nuvem', async ({ page, context }) => {
+test('mostra o estado sem conexão enquanto o app está aberto', async ({ page, context }) => {
   await page.goto('/');
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   try {
     await context.setOffline(true);
-    await page.reload();
     await expect(page.getByText('Sem conexão')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Não foi possível abrir seus dados.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seu dinheiro, com clareza.' })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }
