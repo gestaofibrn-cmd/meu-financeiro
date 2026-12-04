@@ -29,6 +29,10 @@ O Vite exibe o endereço local no terminal. Os dados ficam no armazenamento do n
 
 Para publicar o Worker, configure `CLIENT_ID`, `CLIENT_SECRET`, `ITEM_IDS` e `APP_TOKEN` como segredos do Cloudflare e ajuste `ALLOWED_ORIGIN` para o domínio HTTPS do app. O comando `pnpm --filter @financas/proxy deploy` publica o proxy. O passo a passo está em [docs/11-deploy-e-operacao.md](docs/11-deploy-e-operacao.md).
 
+### Site público no GitHub Pages
+
+O build de publicação usa o caminho `/meu-financeiro/` do repositório. Depois que **Settings → Pages → Source** estiver como **GitHub Actions**, cada envio aprovado à branch `main` publica o site em <https://gestaofibrn-cmd.github.io/meu-financeiro/> após a CI passar. O app é público; a sincronização bancária só funciona depois que o proxy for publicado e configurado.
+
 ## Verificações
 
 ```sh

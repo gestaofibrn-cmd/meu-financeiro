@@ -35,3 +35,8 @@
 - A sincronização automática acontece ao abrir o app quando a última consulta tem mais de seis horas. Falhas parciais ficam no histórico; dados antigos não são removidos por falha remota.
 - A demonstração precisa ser encerrada antes de sincronizar dados reais para evitar mistura de lançamentos fictícios e pessoais. Testes usam MSW e IndexedDB falso, sem credenciais ou dados bancários reais.
 - Não há sincronização entre aparelhos nesta fase. A URL do proxy e o token precisam ser configurados em cada aparelho; os dados continuam locais.
+
+## 2026-12-04 — Publicação web no GitHub Pages
+
+- O app é publicado como site de projeto em `/meu-financeiro/`. O modo `pages` define base, escopo e caminhos da PWA para esse subdiretório; desenvolvimento e testes locais continuam usando `/`.
+- O workflow publica somente após CI verde no push à `main`, com permissões de Pages isoladas nos jobs de publicação. O conteúdo é público e não inclui dados financeiros locais ou credenciais do proxy.
