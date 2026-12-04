@@ -29,7 +29,7 @@ test('configura o proxy e mostra uma instituição sincronizada', async ({ page 
   }
   await page.getByRole('button', { name: 'Conexões' }).first().click();
   await expect(page.getByRole('heading', { name: 'Conexões', level: 1 })).toBeVisible();
-  await page.getByLabel('Endereço do proxy').fill('http://localhost:8787');
+  await page.getByLabel('Endereço do serviço').fill('http://localhost:8787');
   await page.getByRole('button', { name: 'Salvar configuração' }).click();
   await expect(page.getByText('Banco de Exemplo')).toBeVisible();
   await expect(page.getByText('Conectada', { exact: true })).toBeVisible();
