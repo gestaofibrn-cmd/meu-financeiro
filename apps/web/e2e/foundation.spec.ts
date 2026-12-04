@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('abre o dashboard e a lista de transações', async ({ page }) => {
   await page.goto('/');
@@ -30,7 +30,6 @@ test('configura o proxy e mostra uma instituição sincronizada', async ({ page 
   await page.getByRole('button', { name: 'Conexões' }).first().click();
   await expect(page.getByRole('heading', { name: 'Conexões', level: 1 })).toBeVisible();
   await page.getByLabel('Endereço do proxy').fill('http://localhost:8787');
-  await page.getByLabel('Token do app').fill('token-local-de-teste-1234567890');
   await page.getByRole('button', { name: 'Salvar configuração' }).click();
   await expect(page.getByText('Banco de Exemplo')).toBeVisible();
   await expect(page.getByText('Conectada', { exact: true })).toBeVisible();
@@ -73,7 +72,7 @@ test('publica os metadados necessários para instalar a PWA', async ({ page }) =
   expect(touchIcon.status()).toBe(200);
 });
 
-test('abre novamente quando o aparelho fica offline', async ({ page, context }) => {
+test('informa quando é preciso conectar para abrir os dados da nuvem', async ({ page, context }) => {
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
@@ -82,7 +81,8 @@ test('abre novamente quando o aparelho fica offline', async ({ page, context }) 
   try {
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Seu dinheiro, com clareza.' })).toBeVisible();
+    await expect(page.getByText('Sem conexão')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Não foi possível abrir seus dados.' })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }
