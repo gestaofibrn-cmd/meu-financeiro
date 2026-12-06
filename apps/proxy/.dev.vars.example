@@ -3,5 +3,5 @@
 CLIENT_ID=replace-with-pluggy-client-id
 CLIENT_SECRET=replace-with-pluggy-client-secret
 ITEM_IDS=replace-with-item-uuid
-APP_TOKEN=replace-with-a-long-random-app-token
+FINANCE_OWNER_USER_ID=replace-with-supabase-user-uuid
 ALLOWED_ORIGIN=http://localhost:5173

@@ -49,3 +49,10 @@
 - No primeiro acesso, o app oferece copiar os dados do antigo IndexedDB para a nuvem; a cópia antiga não é removida automaticamente. A exclusão exige ação explícita depois da conferência da migração.
 - A Pluggy continua no Worker. O proxy valida o JWT Supabase e deve limitar a consulta ao UUID do usuário dono; o segredo da Pluggy não sai do Worker. A antiga autorização por token compartilhado será retirada ao finalizar a configuração da produção.
 - O publishable key do Supabase pode ser embutido no app; segredo de serviço nunca é enviado ao navegador. A tabela de snapshot não armazena `appToken`.
+
+## 2026-12-06 — Operação online e retomada do proxy
+
+- README e instruções de operação descrevem o fluxo atual: link de e-mail, snapshot Supabase sincronizado entre aparelhos e autorização do Worker pela sessão Supabase.
+- Em produção, o Worker limita a consulta Pluggy ao UUID mostrado na tela **Conexões**. As credenciais Pluggy, `ITEM_IDS` e o UUID ficam como secrets do Worker; não é necessário configurar um token compartilhado nos aparelhos.
+- A conferência do Cloudflare em 06/12/2026 confirmou que `financas-proxy` está ativo em produção, com 22 invocações e nenhum erro nas últimas 24 horas. Não foi necessário repetir o deploy. A autenticação Wrangler local e os secrets não estão disponíveis neste ambiente, então qualquer futura atualização deve usar o token limitado ao Worker existente.
+- A configuração local usa o UUID autenticado em **Conexões → Identificação da conta**; não inferir nem copiar esse identificador de outro usuário.
